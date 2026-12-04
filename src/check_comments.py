@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def files(root):
-    return [root / "deobfuscate.py"] + [
+    return [path for path in [root / "dist" / "deobfuscator.py"] if path.is_file()] + [
         path
         for directory in ("src", "tests")
         for path in (root / directory).rglob("*.py")

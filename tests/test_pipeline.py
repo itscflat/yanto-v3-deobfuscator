@@ -95,7 +95,11 @@ class PipelineTests(unittest.TestCase):
 class CommandLineTests(unittest.TestCase):
     def run_cli(self, *arguments: str):
         return subprocess.run(
-            [sys.executable, "deobfuscate.py", *arguments],
+            [
+                sys.executable,
+                str(Path(__file__).resolve().parents[1] / "dist" / "deobfuscator.py"),
+                *arguments,
+            ],
             capture_output=True,
             text=True,
             timeout=20,

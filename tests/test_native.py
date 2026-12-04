@@ -1,14 +1,19 @@
 from __future__ import annotations
 
+import ast
+import base64
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 from luau_deobfuscator.evaluate import Evaluator, Flow, Unsupported
 from luau_deobfuscator.render import emit
@@ -132,11 +137,74 @@ class StandaloneBuildTests(unittest.TestCase):
         second = hashlib.sha256(builder.build(ROOT).read_bytes()).digest()
         self.assertEqual(first, second)
 
+    def test_zip_defaults_and_compressor_cannot_change_build_bytes(self):
+        spec = importlib.util.spec_from_file_location("deobfuscator_build", ROOT / "src/build.py")
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        expected = builder.build(ROOT).read_bytes()
+        original = zipfile.ZipInfo.__init__
+
+        def platform_defaults(entry, *args, **kwargs):
+            original(entry, *args, **kwargs)
+            entry.create_system = 0
+            entry.create_version = 63
+            entry.extract_version = 63
+            entry.compress_type = zipfile.ZIP_DEFLATED
+
+        with (
+            patch.object(zipfile.ZipInfo, "__init__", platform_defaults),
+            patch.object(
+                zipfile.zlib, "compressobj", side_effect=AssertionError("Compression used")
+            ),
+        ):
+            actual = builder.build(ROOT).read_bytes()
+        self.assertEqual(expected, actual)
+        tree = ast.parse(actual)
+        encoded = next(
+            ast.literal_eval(node.value)
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "PAYLOAD" for target in node.targets
+            )
+        )
+        with zipfile.ZipFile(io.BytesIO(base64.b85decode(encoded))) as archive:
+            self.assertEqual(archive.namelist(), sorted(archive.namelist()))
+            for entry in archive.infolist():
+                self.assertEqual(entry.compress_type, zipfile.ZIP_STORED)
+                self.assertEqual(entry.create_system, 3)
+                self.assertEqual(entry.create_version, 20)
+                self.assertEqual(entry.extract_version, 20)
+                self.assertEqual(entry.date_time, (1980, 1, 1, 0, 0, 0))
+                self.assertEqual(entry.external_attr, 0o100644 << 16)
+
+    def test_line_endings_and_bom_cannot_change_build_bytes(self):
+        spec = importlib.util.spec_from_file_location("deobfuscator_build", ROOT / "src/build.py")
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            package = root / "src/luau_deobfuscator"
+            package.mkdir(parents=True)
+            for name in ("__init__.py", "__main__.py", "cli.py", "worker.py", "a.py", "B.py"):
+                (package / name).write_bytes(b"value = 1\n")
+            launcher = root / "src/launcher.py"
+            launcher.write_bytes((ROOT / "src/launcher.py").read_bytes())
+            target = builder.build(root)
+            self.assertEqual(target, root / "dist" / "deobfuscator.py")
+            self.assertFalse((root / "deobfuscator.py").exists())
+            self.assertFalse((root / "deobfuscate.py").exists())
+            expected = target.read_bytes()
+            for path in [*package.glob("*.py"), launcher]:
+                text = path.read_text(encoding="utf-8-sig")
+                path.write_bytes(b"\xef\xbb\xbf" + text.replace("\n", "\r\n").encode("utf-8"))
+            self.assertEqual(expected, builder.build(root).read_bytes())
+
     def test_copied_artifact_runs_without_node_or_source_tree(self):
         with tempfile.TemporaryDirectory(prefix="standalone test ") as directory:
             root = Path(directory)
-            target = root / "deobfuscate.py"
-            target.write_bytes((ROOT / "deobfuscate.py").read_bytes())
+            target = root / "deobfuscator.py"
+            target.write_bytes((ROOT / "dist" / "deobfuscator.py").read_bytes())
             source = root / "input.luau"
             source.write_text('local message = "\\072\\105" return message', encoding="utf-8")
             environment = dict(os.environ)

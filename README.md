@@ -4,7 +4,7 @@ A Python utility for recognizing obfuscation patterns and reconstructing readabl
 
 ## Build
 
-All application modules live in `src/luau_deobfuscator`. Edit these modules, then rebuild the generated `deobfuscate.py` in the repository root.
+All application modules live in `src/luau_deobfuscator`. Edit these modules, then rebuild the generated `dist/deobfuscator.py`. The `dist` directory is ignored by Git.
 
 Windows:
 
@@ -24,18 +24,18 @@ You can also run the builder directly:
 python src/build.py
 ```
 
-The build is deterministic and requires no downloads. Both wrappers resolve paths relative to their own location, so they work from another directory. Set `PYTHON` to the path of a specific Python executable when needed.
+The build is deterministic across supported Python versions and operating systems and requires no downloads. The embedded archive uses fixed metadata and uncompressed entries to avoid platform and compression-library differences. Both wrappers resolve paths relative to their own location, so they work from another directory. Set `PYTHON` to the path of a specific Python executable when needed.
 
-The generated file embeds the Python modules. Copy `deobfuscate.py` by itself to another directory or computer to run it. At startup, it unpacks its bundled modules into a temporary directory that is cleaned up when the command exits. Do not edit the generated file directly.
+The generated file embeds the Python modules. Copy `dist/deobfuscator.py` by itself to another directory or computer to run it. At startup, it unpacks its bundled modules into a temporary directory that is cleaned up when the command exits. Do not edit the generated file directly.
 
 ## Usage
 
 ```sh
-python deobfuscate.py input.luau -o output.luau
-python deobfuscate.py input.luau --scan
-python deobfuscate.py input.luau -o output.luau --no-rename
-python deobfuscate.py input.luau -o output.luau --no-backend
-python deobfuscate.py --help
+python dist/deobfuscator.py input.luau -o output.luau
+python dist/deobfuscator.py input.luau --scan
+python dist/deobfuscator.py input.luau -o output.luau --no-rename
+python dist/deobfuscator.py input.luau -o output.luau --no-backend
+python dist/deobfuscator.py --help
 ```
 
 Outputs include readable source, a JSON recovery report, and decoded artifacts when available. The input is preserved by default. Use `--in-place` to request replacement. Replacing an input with partial recovery additionally requires `--allow-partial`.
@@ -63,7 +63,7 @@ The tool does not fetch linked scripts or execute input scripts in Roblox or a L
 Install `luau-compile` separately and put it on `PATH`, place it in a `tools` directory beside the standalone script, or pass its path:
 
 ```sh
-python deobfuscate.py input.luau --luau-compile /path/to/luau-compile --require-check
+python dist/deobfuscator.py input.luau --luau-compile /path/to/luau-compile --require-check
 ```
 
 Validation compiles the output at `-O0` and `-O1`. It does not execute the source. Use `--no-check` to skip compiler checks. Compilation validates syntax and compiler constraints; it does not prove behavioral equivalence.
@@ -89,7 +89,7 @@ Use the Python executable from the virtual environment. Development dependencies
 | `src/build.py` | Standalone artifact builder |
 | `src/launcher.py` | Standalone launcher template |
 | `build.bat`, `build.sh` | Platform build wrappers |
-| `deobfuscate.py` | Generated standalone artifact |
+| `dist/deobfuscator.py` | Generated standalone artifact, ignored by Git |
 | `tests/` | Regression and safety tests |
 | `src/check_comments.py`, `src/package_deobfuscator.py` | Development checks and release tooling |
 

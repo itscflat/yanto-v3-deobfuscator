@@ -97,7 +97,7 @@ class LimitsTests(unittest.TestCase):
 class OutputTests(unittest.TestCase):
     def run_cli(self, directory, *arguments):
         return subprocess.run(
-            [sys.executable, str(ROOT / "deobfuscate.py"), *map(str, arguments)],
+            [sys.executable, str(ROOT / "dist" / "deobfuscator.py"), *map(str, arguments)],
             cwd=directory,
             capture_output=True,
             text=True,

@@ -7,7 +7,6 @@ def main():
     files = {
         root / name
         for name in (
-            "deobfuscate.py",
             "README.md",
             "THIRD_PARTY_NOTICES.txt",
             "pyproject.toml",
