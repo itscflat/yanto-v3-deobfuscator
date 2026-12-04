@@ -191,7 +191,7 @@ class StandaloneBuildTests(unittest.TestCase):
             launcher = root / "src/launcher.py"
             launcher.write_bytes((ROOT / "src/launcher.py").read_bytes())
             target = builder.build(root)
-            self.assertEqual(target, root / "dist" / "deobfuscator.py")
+            self.assertTrue(target.samefile(root / "dist" / "deobfuscator.py"))
             self.assertFalse((root / "deobfuscator.py").exists())
             self.assertFalse((root / "deobfuscate.py").exists())
             expected = target.read_bytes()
