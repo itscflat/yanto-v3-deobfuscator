@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "luau-pattern-deobfuscator"
+dynamic = ["version"]
+description = "Pattern-based Lua/Luau source reconstruction with explicit recovery reports"
+requires-python = ">=3.10"
+dependencies = []
+readme = "README.md"
+license-files = ["THIRD_PARTY_NOTICES.txt"]
+
+[project.scripts]
+luau-deobfuscate = "luau_deobfuscator.cli:main"
+
+[tool.setuptools]
+packages = ["luau_deobfuscator"]
+package-dir = {"" = "src"}
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "luau_deobfuscator.__version__"}
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+

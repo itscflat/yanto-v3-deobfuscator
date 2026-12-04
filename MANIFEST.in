@@ -1,0 +1,2 @@
+include build.bat build.sh deobfuscate.py requirements-dev.txt
+include src/*.py
